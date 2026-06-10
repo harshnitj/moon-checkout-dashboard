@@ -6,6 +6,7 @@ import PaymentDonut from '../components/ui/PaymentDonut'
 import ActionRow from '../components/ui/ActionRow'
 import { IconOffer, IconOrders, IconRevenue } from '../components/ui/Icons'
 import Loader from '../components/ui/Loader'
+import SetupGuide from '../components/SetupGuide'
 
 function PaymentBadge({ method }) {
   const tone = method === 'cod' ? 'cod' : method === 'online' ? 'online' : 'advance'
@@ -35,7 +36,7 @@ function TransactionCard({ tx }) {
   )
 }
 
-export default function OverviewPage({ onNavigate }) {
+export default function OverviewPage({ shop, onNavigate }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -63,6 +64,8 @@ export default function OverviewPage({ onNavigate }) {
 
   return (
     <div className="page-grid">
+      <SetupGuide shop={shop} onNavigate={onNavigate} hasOrders={data.totalOrders > 0} />
+
       <section className="panel metric-hero">
         <div className="metric-hero__copy">
           <span className="metric-hero__label">Net sales (Moon Checkout)</span>

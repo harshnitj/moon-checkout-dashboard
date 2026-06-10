@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { fetchFunnel } from '../services/api'
-import { formatDate, formatMoney, paymentLabel } from '../utils/format'
+import { formatDate, formatMoney } from '../utils/format'
 import StatCard from '../components/ui/StatCard'
 import Loader from '../components/ui/Loader'
-import CartItemsPanel from '../components/CartItemsPanel'
+import SessionProgressBar from '../components/SessionProgressBar'
+import DropOffSessionModal, { formatSessionId } from '../components/DropOffSessionModal'
 import { IconFunnel, IconOrders } from '../components/ui/Icons'
 
 const RANGE_OPTIONS = [
@@ -13,46 +14,35 @@ const RANGE_OPTIONS = [
   { id: 'all', label: 'All time' },
 ]
 
-function stageTone(stage) {
-  if (stage === 'completed') return 'success'
-  if (stage === 'payment_viewed') return 'warning'
-  if (stage === 'abandoned') return 'danger'
-  return 'default'
-}
-
-function DropOffCard({ lead, stageLabels, expanded, onToggle }) {
+function DropOffCard({ lead, stageLabels, onOpen }) {
   return (
-    <article className={`mobile-tx-card funnel-dropoff-card ${expanded ? 'order-row-card--expanded' : ''}`}>
-      <button type="button" className="order-row-card__toggle" onClick={onToggle}>
+    <article className="mobile-tx-card funnel-dropoff-card">
+      <button type="button" className="order-row-card__toggle" onClick={() => onOpen(lead)}>
         <div className="mobile-tx-card__top">
-          <strong>{lead.customerPhone || '—'}</strong>
-          <span className={`ui-badge ui-badge--${stageTone(lead.funnelStage)}`}>
-            {stageLabels?.[lead.funnelStage] || lead.funnelStage}
-          </span>
+          <div>
+            <strong>{lead.customerPhone || '—'}</strong>
+            <span className="funnel-session-id">{formatSessionId(lead.sessionId)}</span>
+          </div>
+          <strong>{formatMoney(lead.cartValuePaise)}</strong>
         </div>
         <div className="mobile-tx-card__row">
           <span>Email</span>
           <strong>{lead.customerEmail || '—'}</strong>
         </div>
         <div className="mobile-tx-card__row">
-          <span>Cart value</span>
-          <strong>{formatMoney(lead.cartValuePaise)}</strong>
+          <span>Progress</span>
+          <SessionProgressBar lead={lead} compact />
         </div>
         <div className="mobile-tx-card__row">
-          <span>Checkout</span>
-          <strong>{lead.checkoutVariant === 'three-step' ? '3-step' : 'Single page'} · Step {lead.lastStep}</strong>
+          <span>Stage</span>
+          <strong>{stageLabels?.[lead.funnelStage] || lead.funnelStage}</strong>
         </div>
         <div className="mobile-tx-card__row">
           <span>Last active</span>
           <strong>{formatDate(lead.lastActivityAt)}</strong>
         </div>
-        <span className="order-row-card__hint">{expanded ? 'Hide items' : 'View items'}</span>
+        <span className="order-row-card__hint">View session details</span>
       </button>
-      {expanded && (
-        <div className="order-row-card__details">
-          <CartItemsPanel cartSnapshot={lead.cartSnapshot} />
-        </div>
-      )}
     </article>
   )
 }
@@ -65,7 +55,7 @@ export default function FunnelPage() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [expandedId, setExpandedId] = useState(null)
+  const [selectedLead, setSelectedLead] = useState(null)
 
   useEffect(() => {
     const timer = setTimeout(() => setSearchQuery(search.trim()), 300)
@@ -81,6 +71,10 @@ export default function FunnelPage() {
       .finally(() => setLoading(false))
   }, [range, page, searchQuery])
 
+  useEffect(() => {
+    setSelectedLead(null)
+  }, [page, searchQuery, range])
+
   if (loading && !data) {
     return (
       <div className="panel">
@@ -91,8 +85,6 @@ export default function FunnelPage() {
 
   if (error && !data) return <div className="ui-alert ui-alert--error">{error}</div>
   if (!data) return null
-
-  const maxCount = Math.max(...(data.funnel || []).map((step) => step.count), 1)
 
   return (
     <div className="page-grid">
@@ -114,7 +106,7 @@ export default function FunnelPage() {
         </div>
         <input
           className="ui-input funnel-toolbar__search"
-          placeholder="Search phone, email, or city"
+          placeholder="Search session ID, phone, email, or city"
           value={search}
           onChange={(e) => {
             setSearch(e.target.value)
@@ -123,68 +115,36 @@ export default function FunnelPage() {
         />
       </section>
 
-      <div className="stats-grid">
-        <StatCard
-          label="Checkout sessions"
-          value={data.summary.sessionsStarted}
-          icon={IconFunnel}
-          tone="default"
-        />
-        <StatCard
-          label="Phone captured"
-          value={data.summary.phoneCaptured}
-          icon={IconFunnel}
-          tone="violet"
-          hint="Retargetable leads"
-        />
-        <StatCard
-          label="Orders completed"
-          value={data.summary.ordersCompleted}
-          icon={IconOrders}
-          tone="success"
-        />
-        <StatCard
-          label="Overall conversion"
-          value={`${data.summary.overallConversion}%`}
-          icon={IconOrders}
-          tone="warning"
-          hint={`${data.summary.retargetingReady} recoverable drop-offs`}
-        />
-      </div>
-
       <section className="panel">
         <div className="panel__header">
           <div>
-            <h2>Conversion funnel</h2>
-            <p>Where customers drop off before completing an order</p>
+            <h2>Funnel overview</h2>
+            <p>Sessions at each checkout step for the selected period</p>
           </div>
         </div>
 
-        <div className="funnel-steps">
-          {(data.funnel || []).map((step, index) => (
-            <div key={step.key} className="funnel-step">
-              <div className="funnel-step__meta">
-                <span className="funnel-step__index">{index + 1}</span>
-                <div>
-                  <strong>{step.label}</strong>
-                  <span>{step.count} customers</span>
-                </div>
-                <div className="funnel-step__rates">
-                  <span>{step.overallConversion}% of sessions</span>
-                  {index > 0 && (
-                    <span className="funnel-step__dropoff">
-                      {step.dropOffFromPrevious}% drop-off
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="funnel-step__bar-track">
-                <div
-                  className="funnel-step__bar-fill"
-                  style={{ width: `${Math.max((step.count / maxCount) * 100, step.count ? 8 : 0)}%` }}
-                />
-              </div>
-            </div>
+        <div className="stats-grid stats-grid--funnel">
+          {(data.funnel || []).map((step) => (
+            <StatCard
+              key={step.key}
+              label={step.label}
+              value={step.count}
+              icon={step.key === 'completed' ? IconOrders : IconFunnel}
+              tone={
+                step.key === 'completed'
+                  ? 'success'
+                  : step.key === 'payment_viewed'
+                    ? 'warning'
+                    : step.key === 'phone_captured'
+                      ? 'violet'
+                      : 'default'
+              }
+              hint={
+                step.key === 'started'
+                  ? `${data.summary.overallConversion}% conversion to order`
+                  : `${step.overallConversion}% of opened · ${step.dropOffFromPrevious}% drop-off`
+              }
+            />
           ))}
         </div>
       </section>
@@ -192,8 +152,14 @@ export default function FunnelPage() {
       <section className="panel">
         <div className="panel__header">
           <div>
-            <h2>Drop-off customers</h2>
-            <p>Customers who entered a phone number but did not complete checkout — click a row to view cart items</p>
+            <h2>Drop-off sessions</h2>
+            <p>
+              {data.pagination.total || 0} recoverable sessions
+              {data.pagination.totalPages > 1
+                ? ` · page ${data.pagination.page} of ${data.pagination.totalPages}`
+                : ''}
+              {' — '}click a row to view full session details
+            </p>
           </div>
         </div>
 
@@ -202,85 +168,75 @@ export default function FunnelPage() {
         ) : data.dropOffs?.length ? (
           <>
             <div className="table-wrap table-wrap--desktop">
-              <table className="data-table">
+              <table className="data-table data-table--sessions">
                 <thead>
                   <tr>
-                    <th>Phone</th>
-                    <th>Email</th>
+                    <th>Session</th>
+                    <th>Contact</th>
+                    <th>Progress</th>
                     <th>Cart</th>
-                    <th>Stage</th>
-                    <th>Checkout</th>
                     <th>Last active</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {data.dropOffs.map((lead) => {
-                    const expanded = expandedId === lead.id
-                    return (
-                      <React.Fragment key={lead.id}>
-                        <tr
-                          className={`order-row ${expanded ? 'order-row--expanded' : ''}`}
-                          onClick={() => setExpandedId((current) => (current === lead.id ? null : lead.id))}
-                        >
-                          <td><strong>{lead.customerPhone || '—'}</strong></td>
-                          <td>{lead.customerEmail || '—'}</td>
-                          <td>{formatMoney(lead.cartValuePaise)}</td>
-                          <td>
-                            <span className={`ui-badge ui-badge--${stageTone(lead.funnelStage)}`}>
-                              {data.stageLabels?.[lead.funnelStage] || lead.funnelStage}
-                            </span>
-                          </td>
-                          <td>
-                            {lead.checkoutVariant === 'three-step' ? '3-step' : 'Single page'}
-                            {' · Step '}
-                            {lead.lastStep}
-                            {lead.paymentMethodSelected ? ` · ${paymentLabel(lead.paymentMethodSelected)}` : ''}
-                          </td>
-                          <td>{formatDate(lead.lastActivityAt)}</td>
-                        </tr>
-                        {expanded && (
-                          <tr className="order-row__details">
-                            <td colSpan={6}>
-                              <CartItemsPanel cartSnapshot={lead.cartSnapshot} />
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    )
-                  })}
+                  {data.dropOffs.map((lead) => (
+                    <tr
+                      key={lead.sessionId || lead.id}
+                      className="order-row"
+                      onClick={() => setSelectedLead(lead)}
+                    >
+                      <td>
+                        <code className="funnel-session-id" title={lead.sessionId}>
+                          {formatSessionId(lead.sessionId)}
+                        </code>
+                      </td>
+                      <td>
+                        <div className="funnel-contact-cell">
+                          <strong>{lead.customerPhone || '—'}</strong>
+                          <span>{lead.customerEmail || lead.customerName || '—'}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <SessionProgressBar lead={lead} compact />
+                      </td>
+                      <td>{formatMoney(lead.cartValuePaise)}</td>
+                      <td>{formatDate(lead.lastActivityAt)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
 
-            <div className="mobile-tx-list mobile-tx-list--desktop-hidden">
+            <div className="mobile-card-list">
               {data.dropOffs.map((lead) => (
                 <DropOffCard
-                  key={lead.id}
+                  key={lead.sessionId || lead.id}
                   lead={lead}
                   stageLabels={data.stageLabels}
-                  expanded={expandedId === lead.id}
-                  onToggle={() => setExpandedId((current) => (current === lead.id ? null : lead.id))}
+                  onOpen={setSelectedLead}
                 />
               ))}
             </div>
 
-            {data.pagination.totalPages > 1 && (
-              <div className="table-pagination">
+            {data.pagination.total > 0 && (
+              <div className="ui-pagination">
                 <button
                   type="button"
-                  className="ui-btn ui-btn--secondary ui-btn--sm"
-                  disabled={page <= 1}
+                  className="ui-btn ui-btn--secondary"
+                  disabled={page <= 1 || loading}
                   onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
                 >
                   Previous
                 </button>
                 <span>
-                  Page {data.pagination.page} of {data.pagination.totalPages}
+                  Page {data.pagination.page} of {Math.max(data.pagination.totalPages, 1)}
+                  {' · '}
+                  {data.pagination.total} total
                 </span>
                 <button
                   type="button"
-                  className="ui-btn ui-btn--secondary ui-btn--sm"
-                  disabled={page >= data.pagination.totalPages}
+                  className="ui-btn ui-btn--secondary"
+                  disabled={page >= data.pagination.totalPages || loading}
                   onClick={() => setPage((prev) => prev + 1)}
                 >
                   Next
@@ -297,6 +253,13 @@ export default function FunnelPage() {
           </div>
         )}
       </section>
+
+      <DropOffSessionModal
+        lead={selectedLead}
+        stageLabels={data.stageLabels}
+        open={!!selectedLead}
+        onClose={() => setSelectedLead(null)}
+      />
     </div>
   )
 }
