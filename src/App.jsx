@@ -104,7 +104,7 @@ export default function App() {
       onNavigate={setPage}
       onLogout={handleLogout}
     >
-      {page === 'overview' && <OverviewPage shop={auth.shop} onNavigate={setPage} />}
+      {page === 'overview' && <OverviewPage onNavigate={setPage} />}
       {page === 'funnel' && <FunnelPage />}
       {page === 'settings' && <SettingsPage />}
       {page === 'rto' && <RtoEnginePage />}
