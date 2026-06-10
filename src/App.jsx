@@ -30,6 +30,7 @@ function clearAuth() {
 
 export default function App() {
   const [auth, setAuth] = useState(loadStoredAuth)
+  const [merchant, setMerchant] = useState(null)
   const [page, setPage] = useState('overview')
   const [loading, setLoading] = useState(!!loadStoredAuth())
   const [error, setError] = useState('')
@@ -57,10 +58,14 @@ export default function App() {
     setAuthToken(auth.token)
     setLoading(true)
     fetchMe()
-      .then(() => setError(''))
+      .then((data) => {
+        setMerchant(data.merchant || null)
+        setError('')
+      })
       .catch(() => {
         clearAuth()
         setAuth(null)
+        setMerchant(null)
         setError('Session expired. Please log in again.')
       })
       .finally(() => setLoading(false))
@@ -74,6 +79,7 @@ export default function App() {
       const nextAuth = { token: data.token, shop: data.shop }
       setAuthToken(data.token)
       setAuth(nextAuth)
+      setMerchant(data.merchant || null)
       saveAuth(nextAuth)
     } catch (err) {
       setError(err?.response?.data?.error || 'Login failed. Please try again.')
@@ -86,6 +92,7 @@ export default function App() {
     clearAuth()
     setAuthToken(null)
     setAuth(null)
+    setMerchant(null)
     setPage('overview')
   }
 
@@ -100,13 +107,14 @@ export default function App() {
   return (
     <DashboardLayout
       shop={auth.shop}
+      merchant={merchant}
       page={page}
       onNavigate={setPage}
       onLogout={handleLogout}
     >
       {page === 'overview' && <OverviewPage onNavigate={setPage} />}
       {page === 'funnel' && <FunnelPage />}
-      {page === 'settings' && <SettingsPage />}
+      {page === 'settings' && <SettingsPage merchant={merchant} shop={auth.shop} />}
       {page === 'rto' && <RtoEnginePage />}
       {page === 'orders' && <OrdersPage />}
     </DashboardLayout>

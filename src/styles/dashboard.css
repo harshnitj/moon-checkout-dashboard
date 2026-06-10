@@ -62,19 +62,38 @@ select {
 .login-hero__brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-weight: 700;
-  font-size: 18px;
 }
 
-.login-hero__brand-icon {
-  width: 40px;
+.moon-logo {
+  display: block;
+  object-fit: contain;
+}
+
+.moon-logo--hero {
   height: 40px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: auto;
+  max-width: 220px;
+}
+
+.moon-logo--login-card {
+  height: 32px;
+  width: auto;
+  max-width: 180px;
+  margin: 0 0 16px;
+}
+
+.moon-logo--sidebar {
+  height: 36px;
+  width: auto;
+  max-width: 160px;
+  flex-shrink: 0;
+}
+
+.moon-logo--preview {
+  height: 24px;
+  width: auto;
+  max-width: 120px;
+  flex-shrink: 0;
 }
 
 .login-hero h1 {
@@ -197,23 +216,6 @@ select {
   padding: 8px 10px 20px;
 }
 
-.dash-sidebar__logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #2563eb, #3b82f6);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.dash-sidebar__brand strong {
-  display: block;
-  font-size: 15px;
-}
-
 .dash-sidebar__brand small {
   color: var(--text-soft);
   font-size: 12px;
@@ -292,6 +294,22 @@ select {
   word-break: break-all;
 }
 
+.credits-card__store {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.credits-card__logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  flex-shrink: 0;
+}
+
 .credits-card__action {
   width: 34px;
   height: 34px;
@@ -302,6 +320,14 @@ select {
   align-items: center;
   justify-content: center;
   text-decoration: none;
+  flex-shrink: 0;
+}
+
+.store-chip__logo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  border-radius: 4px;
   flex-shrink: 0;
 }
 
@@ -1071,6 +1097,70 @@ select {
   margin-top: 4px;
 }
 
+.merchant-info__card {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.merchant-info__logo {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #fff;
+  padding: 8px;
+}
+
+.merchant-info__logo--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.merchant-info__details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 240px;
+  flex: 1;
+}
+
+.merchant-info__row {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.merchant-info__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.merchant-info__value {
+  font-size: 14px;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.merchant-info__value--link {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.merchant-info__value--link:hover {
+  text-decoration: underline;
+}
+
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1081,6 +1171,21 @@ select {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.payment-option-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.payment-option-settings .ui-toggle:last-child {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
 }
 
 .settings-variant-options {
@@ -1216,10 +1321,7 @@ select {
 }
 
 .theme-preview__logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--preview-primary), #60a5fa);
+  flex-shrink: 0;
 }
 
 .theme-preview__brand {

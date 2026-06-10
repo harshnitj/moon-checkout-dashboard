@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { IconMoon, IconOffer } from '../components/ui/Icons'
 import Loader from '../components/ui/Loader'
+import MoonLogo from '../components/ui/MoonLogo'
 
 export default function LoginPage({ onLogin, loading, error }) {
   const [shop, setShop] = useState('')
@@ -14,10 +15,7 @@ export default function LoginPage({ onLogin, loading, error }) {
     <div className="login-page">
       <section className="login-hero">
         <div className="login-hero__brand">
-          <span className="login-hero__brand-icon">
-            <IconMoon size={22} />
-          </span>
-          <span>Moon Checkout</span>
+          <MoonLogo className="moon-logo--hero" />
         </div>
 
         <div>
@@ -48,6 +46,7 @@ export default function LoginPage({ onLogin, loading, error }) {
 
       <section className="login-panel">
         <div className="login-card">
+          <MoonLogo className="moon-logo--login-card" />
           <h2>Welcome back</h2>
           <p>Sign in with your Shopify store to open the merchant dashboard.</p>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { fetchSettings, updateSettings } from '../services/api'
 import Toggle from '../components/ui/Toggle'
 import Loader from '../components/ui/Loader'
+import MoonLogo from '../components/ui/MoonLogo'
 import ColorField from '../components/ui/ColorField'
 import { DEFAULT_THEME_COLORS } from '../constants/themeColors'
 import {
@@ -77,7 +78,24 @@ function MarketingEventTable({
   )
 }
 
-export default function SettingsPage() {
+function MerchantInfoRow({ label, value, href }) {
+  if (!value) return null
+
+  return (
+    <div className="merchant-info__row">
+      <span className="merchant-info__label">{label}</span>
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className="merchant-info__value merchant-info__value--link">
+          {value}
+        </a>
+      ) : (
+        <span className="merchant-info__value">{value}</span>
+      )}
+    </div>
+  )
+}
+
+export default function SettingsPage({ merchant, shop }) {
   const [tab, setTab] = useState('general')
   const [marketingTab, setMarketingTab] = useState('meta')
   const [settings, setSettings] = useState(null)
@@ -180,6 +198,40 @@ export default function SettingsPage() {
 
         {tab === 'general' && (
           <>
+            <section className="panel settings-section merchant-info">
+              <h3>Merchant information</h3>
+              <p>Saved automatically when the app is installed on your Shopify store.</p>
+              <div className="merchant-info__card">
+                {merchant?.shopLogoUrl ? (
+                  <img
+                    src={merchant.shopLogoUrl}
+                    alt={merchant.shopName || 'Store logo'}
+                    className="merchant-info__logo"
+                  />
+                ) : (
+                  <div className="merchant-info__logo merchant-info__logo--placeholder">No logo</div>
+                )}
+                <div className="merchant-info__details">
+                  <MerchantInfoRow label="Store name" value={merchant?.shopName} />
+                  <MerchantInfoRow
+                    label="Myshopify domain (staging)"
+                    value={merchant?.myshopifyDomain || shop}
+                    href={merchant?.myshopifyDomain || shop ? `https://${merchant?.myshopifyDomain || shop}` : null}
+                  />
+                  <MerchantInfoRow
+                    label="Primary domain (production)"
+                    value={merchant?.primaryDomain}
+                    href={merchant?.primaryDomainUrl || (merchant?.primaryDomain ? `https://${merchant.primaryDomain}` : null)}
+                  />
+                  <MerchantInfoRow
+                    label="Logo URL"
+                    value={merchant?.shopLogoUrl}
+                    href={merchant?.shopLogoUrl}
+                  />
+                </div>
+              </div>
+            </section>
+
             <section className="panel settings-section">
               <h3>Checkout status</h3>
               <p>Turn Moon Checkout on or off for your storefront.</p>
@@ -257,7 +309,7 @@ export default function SettingsPage() {
                   <p className="theme-preview__label">Live preview</p>
                   <div className="theme-preview__card">
                     <div className="theme-preview__header">
-                      <span className="theme-preview__logo" aria-hidden="true" />
+                      <MoonLogo className="moon-logo--preview theme-preview__logo" />
                       <span className="theme-preview__brand">Your Store</span>
                     </div>
                     <div className="theme-preview__body">
@@ -332,11 +384,35 @@ export default function SettingsPage() {
 
             <section className="panel settings-section">
               <h3>Payment methods</h3>
-              <p>Choose which payment options customers see at checkout.</p>
+              <p>Choose which payment options customers see at checkout and whether to show payment toasts.</p>
               <div className="settings-grid--toggles">
-                <Toggle label="Cash on Delivery (COD)" checked={settings.codEnabled} onChange={(v) => updateField('codEnabled', v)} />
-                <Toggle label="Pay Online" checked={settings.onlineEnabled} onChange={(v) => updateField('onlineEnabled', v)} />
-                <Toggle label="Partial COD" checked={settings.advanceEnabled} onChange={(v) => updateField('advanceEnabled', v)} />
+                <div className="payment-option-settings">
+                  <Toggle label="Cash on Delivery (COD)" checked={settings.codEnabled} onChange={(v) => updateField('codEnabled', v)} />
+                  <Toggle
+                    label="Show COD charge toast"
+                    hint="2 second toast when a COD fee is added"
+                    checked={settings.codToastEnabled !== false}
+                    onChange={(v) => updateField('codToastEnabled', v)}
+                  />
+                </div>
+                <div className="payment-option-settings">
+                  <Toggle label="Pay Online" checked={settings.onlineEnabled} onChange={(v) => updateField('onlineEnabled', v)} />
+                  <Toggle
+                    label="Show discount toast"
+                    hint="1 second toast when prepaid discount applies"
+                    checked={settings.onlineToastEnabled !== false}
+                    onChange={(v) => updateField('onlineToastEnabled', v)}
+                  />
+                </div>
+                <div className="payment-option-settings">
+                  <Toggle label="Partial COD" checked={settings.advanceEnabled} onChange={(v) => updateField('advanceEnabled', v)} />
+                  <Toggle
+                    label="Show discount toast"
+                    hint="1 second toast when partial COD discount applies"
+                    checked={settings.advanceToastEnabled !== false}
+                    onChange={(v) => updateField('advanceToastEnabled', v)}
+                  />
+                </div>
               </div>
             </section>
 

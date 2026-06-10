@@ -5,7 +5,6 @@ import {
   IconExternal,
   IconLogout,
   IconMenu,
-  IconMoon,
   IconFunnel,
   IconOverview,
   IconRto,
@@ -13,6 +12,7 @@ import {
   IconStore,
   IconTransactions,
 } from './ui/Icons'
+import MoonLogo from './ui/MoonLogo'
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Dashboard', Icon: IconOverview },
@@ -53,11 +53,17 @@ const PAGE_COPY = {
   },
 }
 
-function shopLabel(shop) {
-  return shop?.replace('.myshopify.com', '') || 'Store'
+function shopLabel(shop, merchant) {
+  return merchant?.shopName || shop?.replace('.myshopify.com', '') || 'Store'
 }
 
-export default function DashboardLayout({ shop, page, onNavigate, onLogout, children }) {
+function storefrontUrl(shop, merchant) {
+  if (merchant?.primaryDomainUrl) return merchant.primaryDomainUrl
+  if (merchant?.primaryDomain) return `https://${merchant.primaryDomain}`
+  return shop ? `https://${shop}` : '#'
+}
+
+export default function DashboardLayout({ shop, merchant, page, onNavigate, onLogout, children }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const copy = PAGE_COPY[page] || PAGE_COPY.overview
   const PageIcon = PAGE_ICONS[page] || IconOverview
@@ -74,7 +80,8 @@ export default function DashboardLayout({ shop, page, onNavigate, onLogout, chil
     setMenuOpen(false)
   }
 
-  const storefrontUrl = shop ? `https://${shop}` : '#'
+  const storeUrl = storefrontUrl(shop, merchant)
+  const displayName = shopLabel(shop, merchant)
 
   return (
     <div className={`dash-shell ${menuOpen ? 'dash-shell--menu-open' : ''}`}>
@@ -87,11 +94,8 @@ export default function DashboardLayout({ shop, page, onNavigate, onLogout, chil
 
       <aside className="dash-sidebar">
         <div className="dash-sidebar__brand">
-          <span className="dash-sidebar__logo" aria-hidden="true">
-            <IconMoon />
-          </span>
+          <MoonLogo className="moon-logo--sidebar" />
           <div>
-            <strong>Moon Checkout</strong>
             <small>Merchant Console</small>
           </div>
           <button
@@ -120,12 +124,21 @@ export default function DashboardLayout({ shop, page, onNavigate, onLogout, chil
 
         <div className="dash-sidebar__footer">
           <div className="credits-card">
-            <div>
-              <span className="credits-card__label">Connected store</span>
-              <strong className="credits-card__value">{shopLabel(shop)}</strong>
+            <div className="credits-card__store">
+              {merchant?.shopLogoUrl ? (
+                <img
+                  src={merchant.shopLogoUrl}
+                  alt={displayName}
+                  className="credits-card__logo"
+                />
+              ) : null}
+              <div>
+                <span className="credits-card__label">Connected store</span>
+                <strong className="credits-card__value">{displayName}</strong>
+              </div>
             </div>
             <a
-              href={storefrontUrl}
+              href={storeUrl}
               target="_blank"
               rel="noreferrer"
               className="credits-card__action"
@@ -135,7 +148,7 @@ export default function DashboardLayout({ shop, page, onNavigate, onLogout, chil
             </a>
           </div>
 
-          <a href={storefrontUrl} target="_blank" rel="noreferrer" className="view-store-btn">
+          <a href={storeUrl} target="_blank" rel="noreferrer" className="view-store-btn">
             <IconStore />
             View Store
           </a>
@@ -177,8 +190,12 @@ export default function DashboardLayout({ shop, page, onNavigate, onLogout, chil
               <IconBell />
             </button>
             <div className="store-chip">
-              <IconStore size={14} />
-              <span>{shopLabel(shop)}</span>
+              {merchant?.shopLogoUrl ? (
+                <img src={merchant.shopLogoUrl} alt="" className="store-chip__logo" />
+              ) : (
+                <IconStore size={14} />
+              )}
+              <span>{displayName}</span>
             </div>
           </div>
         </header>
