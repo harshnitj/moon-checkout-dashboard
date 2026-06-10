@@ -35,7 +35,16 @@ export async function updateSettings(settings) {
   return res.data
 }
 
+export async function fetchOrders(params = {}) {
+  const res = await api.get('/orders', { params })
+  return res.data
+}
+
 export async function fetchTransactions(params = {}) {
-  const res = await api.get('/transactions', { params })
+  return fetchOrders(params)
+}
+
+export async function fetchFunnel(params = {}) {
+  const res = await api.get('/funnel', { params })
   return res.data
 }

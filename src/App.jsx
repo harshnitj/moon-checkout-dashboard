@@ -4,7 +4,10 @@ import LoginPage from './pages/LoginPage'
 import DashboardLayout from './components/DashboardLayout'
 import OverviewPage from './pages/OverviewPage'
 import SettingsPage from './pages/SettingsPage'
-import TransactionsPage from './pages/TransactionsPage'
+import FunnelPage from './pages/FunnelPage'
+import RtoEnginePage from './pages/RtoEnginePage'
+import OrdersPage from './pages/OrdersPage'
+import Loader from './components/ui/Loader'
 
 const AUTH_KEY = 'moon_dashboard_auth'
 
@@ -91,12 +94,7 @@ export default function App() {
   }
 
   if (loading) {
-    return (
-      <div className="dash-loading">
-        <div className="dash-spinner" />
-        <p>Loading dashboard...</p>
-      </div>
-    )
+    return <Loader layout="full" size="lg" label="Loading dashboard..." />
   }
 
   return (
@@ -106,9 +104,11 @@ export default function App() {
       onNavigate={setPage}
       onLogout={handleLogout}
     >
-      {page === 'overview' && <OverviewPage />}
+      {page === 'overview' && <OverviewPage onNavigate={setPage} />}
+      {page === 'funnel' && <FunnelPage />}
       {page === 'settings' && <SettingsPage />}
-      {page === 'transactions' && <TransactionsPage />}
+      {page === 'rto' && <RtoEnginePage />}
+      {page === 'orders' && <OrdersPage />}
     </DashboardLayout>
   )
 }
